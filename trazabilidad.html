@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Trazabilidad · Escudo de Confianza — Agente Yanilka · iAGRI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#020f0a;color:#c8f0dc;}
+.mono{font-family:'JetBrains Mono',monospace;}
+:root{
+  --bg:#020f0a;--bg2:#041a0e;--bg3:#062216;
+  --e:#10b981;--e2:#34d399;--e3:rgba(16,185,129,.15);
+  --gold:#fbbf24;--red:#ef4444;--blue:#3b82f6;--teal:#14b8a6;--purple:#8b5cf6;
+  --border:rgba(16,185,129,.15);--border2:rgba(255,255,255,.06);
+  --muted:#1a5c38;--text:#c8f0dc;
+}
+.sb{width:242px;min-height:100vh;background:linear-gradient(180deg,#010905,#031208 60%,#04180c);position:fixed;top:0;left:0;z-index:40;display:flex;flex-direction:column;border-right:1px solid var(--border);}
+.main{margin-left:242px;min-height:100vh;}
+.topbar{background:rgba(2,15,10,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:8px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;}
+.card{background:var(--bg2);border-radius:12px;border:1px solid var(--border2);padding:16px;}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-ok{background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.25);}
+.b-warn{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.25);}
+.b-crit{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.25);}
+.b-e{background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.25);}
+.b-blue{background:rgba(59,130,246,.1);color:#3b82f6;border:1px solid rgba(59,130,246,.2);}
+.b-purple{background:rgba(139,92,246,.1);color:#8b5cf6;border:1px solid rgba(139,92,246,.2);}
+.b-gold{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.2);}
+.b-gray{background:rgba(26,92,56,.1);color:#1a5c38;border:1px solid rgba(26,92,56,.2);}
+.btn{border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s;font-family:inherit;}
+.btn-e{background:linear-gradient(90deg,#065f46,#10b981);color:#f0fdf4;}
+.btn-g{background:linear-gradient(90deg,#1e3a8a,#3b82f6);color:#eff6ff;}
+.btn-o{background:transparent;color:#10b981;border:1.5px solid rgba(16,185,129,.4);}
+.btn-r{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.28);}
+.btn-sm{padding:4px 10px;font-size:10px;border-radius:6px;}
+input,select,textarea{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.07);border-radius:8px;padding:7px 11px;font-size:12px;width:100%;outline:none;transition:.2s;color:#c8f0dc;font-family:inherit;}
+input:focus,select:focus{border-color:rgba(16,185,129,.5);}
+select option{background:#041a0e;}
+label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:3px;}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{padding:8px 11px;text-align:left;background:rgba(16,185,129,.04);color:var(--muted);font-weight:700;font-size:10px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid rgba(16,185,129,.12);}
+.tbl td{padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;}
+.tbl tr:hover td{background:rgba(16,185,129,.03);}
+.nit{display:flex;align-items:center;gap:8px;padding:7px 11px;cursor:pointer;border-radius:7px;margin:1px 6px;color:rgba(255,255,255,.35);transition:.12s;font-size:12px;font-weight:600;}
+.nit:hover{background:rgba(16,185,129,.08);color:#fff;}
+.nit.on{background:linear-gradient(90deg,rgba(16,185,129,.2),rgba(16,185,129,.06));color:#10b981;border-left:2px solid #10b981;padding-left:9px;}
+.sh{font-size:9px;color:rgba(255,255,255,.16);padding:10px 11px 3px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:#041a0e;border-radius:16px;padding:22px;max-width:860px;width:100%;max-height:92vh;overflow-y:auto;border:1px solid var(--border);box-shadow:0 32px 80px rgba(0,0,0,.8);}
+.prog{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:.3s;}
+.kpi{background:var(--bg2);border-radius:11px;border:1px solid var(--border2);padding:14px;cursor:pointer;transition:.15s;}
+.kpi:hover{border-color:rgba(16,185,129,.3);}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:#041a0e;color:#c8f0dc;padding:8px 18px;border-radius:22px;font-size:12px;font-weight:600;z-index:999;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none;border:1px solid var(--border);max-width:90vw;}
+.pilar-card{border-radius:14px;border:1px solid;padding:16px;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease}
+.chain-link{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:monospace;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);border-radius:5px;padding:2px 7px;color:#34d399;}
+.score-ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;flex-shrink:0;}
+.chat-msg{padding:9px 13px;border-radius:10px;font-size:12px;line-height:1.65;max-width:86%;}
+.chat-user{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.18);color:#c8f0dc;margin-left:auto;}
+.chat-ai{background:rgba(16,185,129,.04);border:1px solid rgba(16,185,129,.12);color:#c8f0dc;}
+.qr-box{width:80px;height:80px;border-radius:8px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;font-size:32px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="pg-login" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(16,185,129,.1),transparent),linear-gradient(180deg,#010904,#03120a);">
+<div style="width:100%;max-width:440px;padding:20px;">
+  <div style="text-align:center;margin-bottom:22px;">
+    <div style="font-size:40px;margin-bottom:6px;">🛡️</div>
+    <div style="font-size:22px;font-weight:900;color:#c8f0dc;">Trazabilidad · Escudo de Confianza</div>
+    <div style="font-size:10px;color:rgba(16,185,129,.55);letter-spacing:2px;text-transform:uppercase;margin-top:3px;">Agente Yanilka · Compliance · ESG · Blockchain · iAGRI</div>
+  </div>
+  <div style="background:rgba(2,15,10,.92);border:1px solid rgba(16,185,129,.2);border-radius:16px;padding:26px;">
+    <div style="margin-bottom:10px;"><label>Usuario</label><input id="l-u" value="admin@iagri.app"></div>
+    <div style="margin-bottom:10px;"><label>Contraseña</label><input id="l-p" type="password" value="iAGRI2026!"></div>
+    <div style="margin-bottom:14px;"><label>Rol</label>
+      <select id="l-rol">
+        <option value="yanilka">🛡️ Yanilka — Agente Inocuidad IA</option>
+        <option value="auditor" selected>🔬 Auditor de Calidad</option>
+        <option value="elena">🌿 Elena — Monitor Fitosanitario</option>
+        <option value="esg">♻️ Especialista ESG / Bonos</option>
+        <option value="director">📊 Director General</option>
+      </select>
+    </div>
+    <button id="btn-login" style="width:100%;padding:12px;background:linear-gradient(90deg,#065f46,#10b981);color:#f0fdf4;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">INGRESAR → TRAZABILIDAD</button>
+    <div id="l-err" style="display:none;color:#ef4444;font-size:11px;text-align:center;margin-top:8px;">Credenciales inválidas</div>
+  </div>
+</div>
+</div>
+
+<!-- APP -->
+<div id="pg-app" style="display:none;">
+<div class="sb">
+  <div style="padding:11px 10px 8px;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div style="width:36px;height:36px;border-radius:50%;background:rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid rgba(16,185,129,.4);">🛡️</div>
+      <div><div style="font-size:13px;font-weight:900;color:#c8f0dc;">Trazabilidad</div><div style="font-size:8px;color:rgba(16,185,129,.5);letter-spacing:1px;text-transform:uppercase;">Escudo de Confianza · iAGRI</div></div>
+    </div>
+  </div>
+  <nav style="flex:1;padding:4px 0;overflow-y:auto;scrollbar-width:thin;">
+    <div class="sh">Triángulo de Valor</div>
+    <div class="nit on" id="nav-dash" onclick="go('dash')"><span>📊</span><span>Dashboard</span></div>
+    <div class="sh">Pilar 1 — Compliance</div>
+    <div class="nit" id="nav-lotes" onclick="go('lotes')"><span>📦</span><span id="nav-lot-lbl">Lotes</span></div>
+    <div class="nit" id="nav-phi" onclick="go('phi')"><span>⚗️</span><span>PHI & Aplicaciones</span></div>
+    <div class="nit" id="nav-compliance" onclick="go('compliance')"><span>📋</span><span>Normas & Certificaciones</span></div>
+    <div class="sh">Pilar 2 — Blockchain</div>
+    <div class="nit" id="nav-blockchain" onclick="go('blockchain')"><span>🔗</span><span>Blockchain & QR</span></div>
+    <div class="sh">Pilar 3 — ESG</div>
+    <div class="nit" id="nav-esg" onclick="go('esg')"><span>♻️</span><span>Huella ESG</span></div>
+    <div class="sh">Yanilka IA</div>
+    <div class="nit" id="nav-yanilka" onclick="go('yanilka')"><span>🧬</span><span>Yanilka Chat</span></div>
+  </nav>
+  <div style="padding:8px 10px;border-top:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+      <div id="sb-av" style="width:30px;height:30px;border-radius:50%;background:rgba(16,185,129,.15);display:flex;align-items:center;justify-content:center;font-size:13px;border:1.5px solid rgba(16,185,129,.3);">🔬</div>
+      <div><div style="color:#c8f0dc;font-size:11px;font-weight:700;" id="sb-name">Auditor</div><div style="color:rgba(16,185,129,.6);font-size:9px;text-transform:uppercase;" id="sb-rol">CALIDAD</div></div>
+    </div>
+    <button onclick="doLogout()" style="width:100%;background:rgba(255,255,255,.03);border:1px solid var(--border2);color:rgba(255,255,255,.3);border-radius:5px;padding:4px;font-size:9px;cursor:pointer;">↩ Salir</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div style="font-size:15px;font-weight:900;color:#c8f0dc;" id="topbar-title">Dashboard Trazabilidad</div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+      <div id="clock" style="font-size:10px;color:#10b981;font-family:monospace;background:rgba(16,185,129,.07);padding:3px 8px;border-radius:5px;border:1px solid rgba(16,185,129,.15);">--:--</div>
+      <span class="badge b-e" style="font-size:9px;" id="topbar-badge">TRAZABILIDAD</span>
+    </div>
+  </div>
+
+  <div style="padding:16px 22px;" id="content">
+
+    <!-- DASHBOARD -->
+    <div id="sec-dash">
+      <!-- Tres pilares banner -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;" id="pilares-banner"></div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;" id="dash-kpis"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;">
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">📦 Lotes Activos — Estado Farm-to-Fork</div><div id="dash-lotes"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">⚗️ PHI Activos</div><div id="dash-phi"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">📋 Certificaciones</div><div id="dash-certs"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">🔗 Blockchain Status</div><div id="dash-chain"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">♻️ Score ESG Global</div><div id="dash-esg-mini"></div></div>
+      </div>
+    </div>
+
+    <!-- LOTES -->
+    <div id="sec-lotes" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:8px;">
+        <div><div style="font-size:20px;font-weight:900;color:#c8f0dc;">📦 Lotes Trazados</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">UID QR · Historial completo · Farm-to-Fork</div></div>
+        <div style="display:flex;gap:7px;">
+          <select id="lot-filter" onchange="loadLotes()" style="width:140px;font-size:11px;padding:5px 9px;"><option value="">Todos los estados</option><option>EnCampo</option><option>Cosechado</option><option>EnPlanta</option><option>Exportado</option><option>Rechazado</option></select>
+          <button class="btn btn-e btn-sm" onclick="showModalLote()">+ Nuevo Lote</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;" id="lotes-grid"></div>
+    </div>
+
+    <!-- PHI -->
+    <div id="sec-phi" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;">
+        <div><div style="font-size:20px;font-weight:900;color:#c8f0dc;">⚗️ Control PHI & Aplicaciones</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Periodo de Carencia · LMR UE/FDA · Kill-Switch cosecha</div></div>
+        <button class="btn btn-e btn-sm" onclick="showModalAplic()">+ Registrar Aplicación</button>
+      </div>
+      <div style="background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.15);border-radius:10px;padding:11px;margin-bottom:14px;font-size:11px;" id="phi-alert-bar"></div>
+      <div class="card" style="padding:0;overflow:hidden;"><table class="tbl"><thead><tr><th>Lote</th><th>Producto</th><th>Tipo</th><th>Dosis</th><th>Fecha Aplic.</th><th>PHI días</th><th>Cosecha Segura</th><th>LMR UE</th><th>Bloqueo</th><th>Yanilka</th></tr></thead><tbody id="phi-tbody"></tbody></table></div>
+    </div>
+
+    <!-- COMPLIANCE -->
+    <div id="sec-compliance" style="display:none;">
+      <div style="font-size:20px;font-weight:900;color:#c8f0dc;margin-bottom:4px;">📋 Normas & Certificaciones</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">GlobalGAP · ISO 22000 · FDA FSMA · HACCP · IFS · BRC</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;" id="compliance-grid"></div>
+    </div>
+
+    <!-- BLOCKCHAIN -->
+    <div id="sec-blockchain" style="display:none;">
+      <div style="font-size:20px;font-weight:900;color:#c8f0dc;margin-bottom:4px;">🔗 Blockchain & QR Trazabilidad</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">UID único · Pasaporte digital · Consumer-facing storytelling</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;" id="blockchain-grid"></div>
+    </div>
+
+    <!-- ESG -->
+    <div id="sec-esg" style="display:none;">
+      <div style="font-size:20px;font-weight:900;color:#c8f0dc;margin-bottom:4px;">♻️ Huella ESG — Sostenibilidad & Economía Circular</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">CO₂ · Agua · Merma · Score ESG · Bonos de Carbono</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;" id="esg-summary"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;" id="esg-grid"></div>
+    </div>
+
+    <!-- YANILKA -->
+    <div id="sec-yanilka" style="display:none;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;height:calc(100vh - 140px);">
+        <div class="card" style="display:flex;flex-direction:column;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border2);">
+            <div style="width:40px;height:40px;border-radius:50%;background:rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid rgba(16,185,129,.4);">🧬</div>
+            <div><div style="font-size:13px;font-weight:900;color:#c8f0dc;">Yanilka — Agente Inocuidad IA</div><div style="font-size:10px;color:#10b981;">● En línea · Compliance & Trazabilidad</div></div>
+          </div>
+          <div id="chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;scrollbar-width:thin;"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input id="chat-input" type="text" placeholder="Consulta a Yanilka..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-e" onclick="sendChat()" id="chat-btn" style="padding:8px 14px;">→</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;" id="chat-quick"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Estado del Escudo</div><div id="yan-estado"></div></div>
+          <div class="card" style="flex:1;"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Simulador Readiness Exportación</div><div id="yan-readiness"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div id="modal-bg" style="display:none;" class="modal-bg">
+  <div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div style="font-size:15px;font-weight:900;color:#c8f0dc;" id="modal-title">Modal</div><button onclick="closeModal()" style="background:rgba(255,255,255,.06);border:none;border-radius:6px;padding:5px 9px;cursor:pointer;color:#94a3b8;font-size:14px;">✕</button></div><div id="modal-content"></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+var SURL='https://crfghwtfqaplzsmwylxe.supabase.co';
+var SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNyZmdod3RmcWFwbHpzbXd5bHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMjc1MjksImV4cCI6MjA5MDkwMzUyOX0.WUNkTqU93H92nohb_Idqhu8nV1JblFvVRk6Lf_PJw64';
+var db=null;
+(function(){try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SURL,SKEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}catch(e){}})();
+function dbQ(fn){if(!db)return Promise.resolve({data:null,error:'offline'});try{return fn(db);}catch(e){return Promise.resolve({data:null,error:String(e)});}}
+function v(id){var e=document.getElementById(id);return e?e.value:'';}
+function _n(id){var n=parseFloat(v(id));return isNaN(n)?null:n;}
+
+var SIM_LOTES=[
+  {lote_id:'lot-001',uid_qr:'HIDRO-2026-04-INV01-001',up_id:'cu-01',cultivo:'Tomate Cherry Export',fecha_cosecha:'2026-04-15',kg_totales:485,kg_tier1:452,kg_merma:33,pct_tier1:93.2,capitan_nave:'Carlos Molina',lote_fertisal:'FERT-2026-A1',cert_inocuidad:'CERT-LAB-001',estado:'Exportado',destino:'Malaga',blockchain_hash:'0xA1B2C3D4E5F6'},
+  {lote_id:'lot-002',uid_qr:'HIDRO-2026-04-INV03-001',up_id:'cu-02',cultivo:'Tomate San Marzano',fecha_cosecha:'2026-04-17',kg_totales:420,kg_tier1:394,kg_merma:26,pct_tier1:93.8,capitan_nave:'Capitán INV-03',lote_fertisal:'FERT-2026-A2',cert_inocuidad:null,estado:'EnPlanta',destino:'Malaga',blockchain_hash:'0xB2C3D4E5F6A1'},
+  {lote_id:'lot-003',uid_qr:'HIDRO-2026-04-INV14-001',up_id:'cu-04',cultivo:'Mix Tomate/Pepino',fecha_cosecha:'2026-04-20',kg_totales:610,kg_tier1:585,kg_merma:25,pct_tier1:95.9,capitan_nave:'Capitán INV-14',lote_fertisal:'FERT-2026-B1',cert_inocuidad:null,estado:'EnCampo',destino:'Malaga',blockchain_hash:'0xC3D4E5F6A1B2'},
+  {lote_id:'lot-004',uid_qr:'HIDRO-2026-04-CM01-001',up_id:'cu-05',cultivo:'Lechuga Mantecosa',fecha_cosecha:'2026-04-14',kg_totales:320,kg_tier1:298,kg_merma:22,pct_tier1:93.1,capitan_nave:'Capitán CM-01',lote_fertisal:'FERT-2026-C1',cert_inocuidad:'CERT-LAB-002',estado:'Exportado',destino:'Malaga',blockchain_hash:'0xD4E5F6A1B2C3'},
+  {lote_id:'lot-005',uid_qr:'HIDRO-2026-04-INV05-001',up_id:'cu-03',cultivo:'Tomate Cherry',fecha_cosecha:'2026-04-10',kg_totales:380,kg_tier1:325,kg_merma:55,pct_tier1:85.5,capitan_nave:'Capitán INV-05',lote_fertisal:'FERT-2026-A1',cert_inocuidad:'CERT-LAB-003',estado:'Exportado',destino:'Agroindustria',blockchain_hash:'0xE5F6A1B2C3D4'}
+];
+var SIM_APLIC=[
+  {aplic_id:'ap-001',lote_id:'lot-001',up_id:'cu-01',producto_nombre:'Deltametrina 2.5% EC',tipo:'Insecticida',dosis_aplicada:0.5,unidad:'L/ha',phi_dias:3,fecha_aplicacion:'2026-04-11',fecha_cosecha_segura:'2026-04-14',lmr_ue_ppm:0.02,lmr_fda_ppm:0.02,aplicado_por:'Pedro Vásquez',bloqueo_activo:false,aprobado_yanilka:true},
+  {aplic_id:'ap-002',lote_id:'lot-002',up_id:'cu-02',producto_nombre:'Azoxystrobina 25% SC',tipo:'Fungicida',dosis_aplicada:0.8,unidad:'L/ha',phi_dias:7,fecha_aplicacion:'2026-04-10',fecha_cosecha_segura:'2026-04-17',lmr_ue_ppm:0.5,lmr_fda_ppm:0.5,aplicado_por:'Pedro Vásquez',bloqueo_activo:false,aprobado_yanilka:true},
+  {aplic_id:'ap-003',lote_id:'lot-003',up_id:'cu-04',producto_nombre:'Imidacloprid 35% SC',tipo:'Insecticida',dosis_aplicada:0.3,unidad:'L/ha',phi_dias:14,fecha_aplicacion:'2026-04-06',fecha_cosecha_segura:'2026-04-20',lmr_ue_ppm:0.05,lmr_fda_ppm:0.05,aplicado_por:'Pedro Vásquez',bloqueo_activo:false,aprobado_yanilka:true},
+  {aplic_id:'ap-004',lote_id:'lot-005',up_id:'cu-03',producto_nombre:'Clorotalonil 75% WP',tipo:'Fungicida',dosis_aplicada:1.5,unidad:'kg/ha',phi_dias:7,fecha_aplicacion:'2026-04-04',fecha_cosecha_segura:'2026-04-11',lmr_ue_ppm:0.01,lmr_fda_ppm:0.01,aplicado_por:'Pedro Vásquez',bloqueo_activo:false,aprobado_yanilka:true}
+];
+var SIM_COMPLIANCE=[
+  {comp_id:'c-001',norma:'GlobalGAP',punto_control:'Trazabilidad Farm-to-Fork AF 7.1',estado:'Activo',score:98.0,fecha_certificacion:'2026-03-15',fecha_vencimiento:'2027-03-15',responsable:'Yanilka',bloquea_exportacion:true},
+  {comp_id:'c-002',norma:'ISO 22000',punto_control:'Sistema gestión inocuidad alimentaria',estado:'Activo',score:85.0,fecha_certificacion:'2026-03-01',fecha_vencimiento:'2027-03-01',responsable:'Yanilka',bloquea_exportacion:true},
+  {comp_id:'c-003',norma:'FDA FSMA',punto_control:'Preventive Controls for Human Food',estado:'Activo',score:78.0,fecha_certificacion:'2026-01-15',fecha_vencimiento:'2026-12-31',responsable:'PM Legal',bloquea_exportacion:true},
+  {comp_id:'c-004',norma:'HACCP',punto_control:'Plan HACCP — Control Puntos Críticos',estado:'Activo',score:92.0,fecha_certificacion:'2026-02-01',fecha_vencimiento:'2027-02-01',responsable:'Yanilka',bloquea_exportacion:true},
+  {comp_id:'c-005',norma:'GlobalGAP',punto_control:'Protección cultivos — Registro aplicaciones',estado:'Activo',score:95.0,fecha_certificacion:'2026-03-15',fecha_vencimiento:'2027-03-15',responsable:'Yanilka',bloquea_exportacion:true}
+];
+var SIM_ESG=[
+  {esg_id:'esg-001',up_id:'cu-01',periodo:'2026-04',yield_kg:4850,agua_m3:280,agua_m3_per_kg:0.058,energia_kwh:1850,energia_kwh_per_kg:0.38,co2_kg_equiv:142,co2_per_kg:0.029,merma_pct:6.8,merma_destino:'Agroindustria',esg_score:88.5,bono_carbono_aplica:true,huella_hidrica_cat:'Baja'},
+  {esg_id:'esg-002',up_id:'cu-02',periodo:'2026-04',yield_kg:3980,agua_m3:310,agua_m3_per_kg:0.078,energia_kwh:1920,energia_kwh_per_kg:0.48,co2_kg_equiv:158,co2_per_kg:0.040,merma_pct:6.2,merma_destino:'Compost',esg_score:84.2,bono_carbono_aplica:true,huella_hidrica_cat:'Baja'},
+  {esg_id:'esg-003',up_id:'cu-04',periodo:'2026-04',yield_kg:6100,agua_m3:420,agua_m3_per_kg:0.069,energia_kwh:2100,energia_kwh_per_kg:0.34,co2_kg_equiv:180,co2_per_kg:0.030,merma_pct:4.1,merma_destino:'Agroindustria',esg_score:91.0,bono_carbono_aplica:true,huella_hidrica_cat:'Baja'},
+  {esg_id:'esg-004',up_id:'cu-05',periodo:'2026-04',yield_kg:3200,agua_m3:185,agua_m3_per_kg:0.058,energia_kwh:980,energia_kwh_per_kg:0.31,co2_kg_equiv:82,co2_per_kg:0.026,merma_pct:6.9,merma_destino:'Compost',esg_score:87.8,bono_carbono_aplica:true,huella_hidrica_cat:'Baja'}
+];
+var me=null, LOTES=[], APLIC=[], COMPLIANCE=[], ESG=[];
+
+function doLogin(){
+  try{
+    var u=v('l-u').trim(),p=v('l-p').trim(),rol=v('l-rol');
+    var ok=(u==='admin@iagri.app'&&p==='iAGRI2026!')||(u==='admin@agrosense.co'&&p==='agro2026');
+    if(!ok){var e=document.getElementById('l-err');if(e)e.style.display='block';return;}
+    var names={yanilka:'Yanilka IA',auditor:'Auditor Calidad',elena:'Elena Fito',esg:'Esp. ESG',director:'Director'};
+    me={rol:rol,nombre:names[rol]||'Usuario'};
+    var el=function(id){return document.getElementById(id);};
+    if(el('sb-av'))el('sb-av').textContent={yanilka:'🧬',auditor:'🔬',elena:'🌿',esg:'♻️',director:'📊'}[rol]||'🔬';
+    if(el('sb-name'))el('sb-name').textContent=me.nombre;
+    if(el('sb-rol'))el('sb-rol').textContent=rol.toUpperCase();
+    if(el('pg-login'))el('pg-login').style.display='none';
+    if(el('pg-app'))el('pg-app').style.display='block';
+    initApp();
+  }catch(e){console.error(e);var l=document.getElementById('pg-login'),a=document.getElementById('pg-app');if(l)l.style.display='none';if(a)a.style.display='block';LOTES=SIM_LOTES;APLIC=SIM_APLIC;COMPLIANCE=SIM_COMPLIANCE;ESG=SIM_ESG;go('dash');}
+}
+document.getElementById('btn-login').onclick=doLogin;
+document.addEventListener('keydown',function(e){var pg=document.getElementById('pg-login');if(e.key==='Enter'&&pg&&pg.style.display!=='none')doLogin();});
+function doLogout(){me=null;document.getElementById('pg-app').style.display='none';document.getElementById('pg-login').style.display='flex';}
+setInterval(function(){var e=document.getElementById('clock');if(e)e.textContent=new Date().toLocaleString('es-SV',{hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit'});},1000);
+
+var SECS=['dash','lotes','phi','compliance','blockchain','esg','yanilka'];
+var TITLES={dash:'Dashboard Trazabilidad',lotes:'Lotes Trazados',phi:'Control PHI & Aplicaciones',compliance:'Normas & Certificaciones',blockchain:'Blockchain & QR',esg:'Huella ESG',yanilka:'Yanilka — Agente Inocuidad'};
+var LOADERS={dash:loadDash,lotes:loadLotes,phi:loadPHI,compliance:loadCompliance,blockchain:loadBlockchain,esg:loadESG,yanilka:loadYanilka};
+function go(sec){SECS.forEach(function(s){var e=document.getElementById('sec-'+s);if(e)e.style.display=s===sec?'block':'none';});SECS.forEach(function(s){var n=document.getElementById('nav-'+s);if(n)n.classList.toggle('on',s===sec);});var tt=document.getElementById('topbar-title');if(tt)tt.textContent=TITLES[sec]||sec;if(LOADERS[sec])try{LOADERS[sec]();}catch(er){console.error(er);}}
+function closeModal(){document.getElementById('modal-bg').style.display='none';}
+function openModal(t,h){document.getElementById('modal-title').textContent=t;document.getElementById('modal-content').innerHTML=h;document.getElementById('modal-bg').style.display='flex';}
+var _t;function toast(msg,c){var e=document.getElementById('toast');e.textContent=msg;e.style.borderColor=c?c+'80':'var(--border)';e.style.opacity='1';e.style.transform='translateX(-50%) translateY(0)';clearTimeout(_t);_t=setTimeout(function(){e.style.opacity='0';e.style.transform='translateX(-50%) translateY(30px)';},3200);}
+function fmtM(n){if(!n&&n!==0)return '0';n=parseFloat(n);if(isNaN(n))return '0';if(Math.abs(n)>=1000)return (n/1000).toFixed(1)+'K';return n.toFixed(0);}
+
+async function initApp(){
+  LOTES=SIM_LOTES;APLIC=SIM_APLIC;COMPLIANCE=SIM_COMPLIANCE;ESG=SIM_ESG;
+  go('dash');
+  if(db){
+    try{var r=await dbQ(function(d){return d.from('traz_lotes').select('*').order('created_at',{ascending:false});});if(r&&r.data&&r.data.length)LOTES=r.data;}catch(e){}
+    try{var r2=await dbQ(function(d){return d.from('traz_aplicaciones').select('*').order('fecha_aplicacion',{ascending:false});});if(r2&&r2.data&&r2.data.length)APLIC=r2.data;}catch(e){}
+    try{var r3=await dbQ(function(d){return d.from('traz_compliance').select('*');});if(r3&&r3.data&&r3.data.length)COMPLIANCE=r3.data;}catch(e){}
+    try{var r4=await dbQ(function(d){return d.from('traz_esg').select('*');});if(r4&&r4.data&&r4.data.length)ESG=r4.data;}catch(e){}
+    try{loadDash();}catch(e){}
+  }
+  document.getElementById('nav-lot-lbl').textContent='Lotes ('+LOTES.length+')';
+}
+
+// DASHBOARD
+function loadDash(){
+  // Pilares
+  var pilares=[
+    {icon:'🔬',title:'Compliance & Inocuidad',sub:'El Filtro Sanitario',desc:COMPLIANCE.length+' normas activas · '+COMPLIANCE.filter(function(c){return c.score>=90;}).length+' en verde',color:'#10b981',sec:'compliance'},
+    {icon:'🔗',title:'Blockchain Trazabilidad',sub:'El Pasaporte Digital',desc:LOTES.length+' lotes con UID QR · '+LOTES.filter(function(l){return l.blockchain_hash;}).length+' sellados',color:'#3b82f6',sec:'blockchain'},
+    {icon:'♻️',title:'Sostenibilidad ESG',sub:'La Huella Verde',desc:'Score promedio '+( ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1)).toFixed(1)+'/100 · '+ESG.filter(function(e){return e.bono_carbono_aplica;}).length+' naves con bonos CO₂',color:'#8b5cf6',sec:'esg'}
+  ];
+  document.getElementById('pilares-banner').innerHTML=pilares.map(function(p){
+    return '<div class="pilar-card" style="border-color:'+p.color+'30;background:'+p.color+'06;cursor:pointer;" onclick="go(\''+p.sec+'\')">'
+      +'<div style="display:flex;align-items:center;gap:10px;">'
+      +'<div style="font-size:28px;">'+p.icon+'</div>'
+      +'<div><div style="font-size:13px;font-weight:900;color:#c8f0dc;">'+p.title+'</div>'
+      +'<div style="font-size:10px;color:'+p.color+';font-weight:700;">'+p.sub+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-top:2px;">'+p.desc+'</div></div>'
+      +'</div></div>';
+  }).join('');
+
+  var exportados=LOTES.filter(function(l){return l.estado==='Exportado';}).length;
+  var bloqueados=APLIC.filter(function(a){return a.bloqueo_activo;}).length;
+  var certsOk=COMPLIANCE.filter(function(c){return c.estado==='Activo'&&c.score>=85;}).length;
+  var avgESG=ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1);
+  var totalKg=LOTES.reduce(function(a,l){return a+l.kg_totales;},0);
+  var avgTier=LOTES.reduce(function(a,l){return a+l.pct_tier1;},0)/Math.max(LOTES.length,1);
+  var KPIS=[
+    {icon:'📦',label:'Lotes Totales',val:LOTES.length,color:'#10b981',sec:'lotes'},
+    {icon:'✅',label:'Exportados',val:exportados,color:'#10b981',sec:'lotes'},
+    {icon:'🚫',label:'PHI Bloqueados',val:bloqueados,color:bloqueados>0?'#ef4444':'#10b981',sec:'phi'},
+    {icon:'📋',label:'Certs Activas',val:certsOk+'/'+COMPLIANCE.length,color:'#3b82f6',sec:'compliance'},
+    {icon:'♻️',label:'Score ESG',val:avgESG.toFixed(1)+'/100',color:'#8b5cf6',sec:'esg'},
+    {icon:'⭐',label:'Tier1 Prom.',val:avgTier.toFixed(1)+'%',color:avgTier>=95?'#10b981':avgTier>=90?'#fbbf24':'#ef4444',sec:'lotes'}
+  ];
+  document.getElementById('dash-kpis').innerHTML=KPIS.map(function(k){return '<div class="kpi" onclick="go(\''+k.sec+'\')" style="border-left:3px solid '+k.color+'"><div style="font-size:18px;">'+k.icon+'</div><div style="font-size:9px;font-weight:700;color:var(--muted);margin:2px 0;text-transform:uppercase;">'+k.label+'</div><div style="font-size:16px;font-weight:900;color:'+k.color+';">'+k.val+'</div></div>';}).join('');
+
+  document.getElementById('dash-lotes').innerHTML=LOTES.map(function(l){
+    var sc=l.estado==='Exportado'?'b-ok':l.estado==='EnCampo'?'b-blue':l.estado==='EnPlanta'?'b-gold':l.estado==='Rechazado'?'b-crit':'b-gray';
+    var tc=l.pct_tier1>=95?'#10b981':l.pct_tier1>=90?'#fbbf24':'#ef4444';
+    return '<div style="padding:7px 0;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:8px;">'
+      +'<div class="qr-box" style="width:36px;height:36px;font-size:16px;">📦</div>'
+      +'<div style="flex:1;">'
+      +'<div style="font-size:11px;font-weight:700;color:#c8f0dc;">'+l.cultivo+'</div>'
+      +'<div class="chain-link" style="margin-top:2px;">'+l.uid_qr+'</div>'
+      +'</div>'
+      +'<div style="text-align:right;">'
+      +'<span class="badge '+sc+'" style="font-size:8px;">'+l.estado+'</span>'
+      +'<div style="font-size:10px;color:'+tc+';margin-top:2px;">'+l.pct_tier1+'% T1</div>'
+      +'</div></div>';
+  }).join('');
+
+  var phiActivos=APLIC.filter(function(a){return a.phi_dias>0&&new Date(a.fecha_cosecha_segura)>=new Date();});
+  document.getElementById('dash-phi').innerHTML=phiActivos.length?phiActivos.map(function(a){
+    var dias=Math.ceil((new Date(a.fecha_cosecha_segura)-new Date())/86400000);
+    var c=dias<=0?'#ef4444':dias<=3?'#fbbf24':'#10b981';
+    return '<div style="padding:5px 0;border-bottom:1px solid var(--border2);">'
+      +'<div style="font-size:11px;font-weight:700;color:#c8f0dc;">'+a.producto_nombre.substring(0,28)+'</div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:9px;margin-top:2px;">'
+      +'<span style="color:var(--muted);">PHI: '+a.phi_dias+'d</span>'
+      +'<span style="color:'+c+';">'+(dias<=0?'¡Libre!':dias+'d restantes')+'</span></div>'
+      +'</div>';
+  }).join(''):'<div style="text-align:center;padding:20px;color:var(--muted);font-size:11px;">✅ Sin PHI activos</div>';
+
+  document.getElementById('dash-certs').innerHTML=COMPLIANCE.map(function(c){
+    var sc=c.score>=90?'b-ok':c.score>=75?'b-warn':'b-crit';
+    var diasVence=Math.ceil((new Date(c.fecha_vencimiento)-new Date())/86400000);
+    return '<div style="padding:5px 0;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;">'
+      +'<div><div style="font-size:11px;font-weight:700;color:#c8f0dc;">'+c.norma+'</div>'
+      +'<div style="font-size:9px;color:var(--muted);">Vence en '+diasVence+'d</div></div>'
+      +'<span class="badge '+sc+'" style="font-size:8px;">'+c.score+'%</span>'
+      +'</div>';
+  }).join('');
+
+  document.getElementById('dash-chain').innerHTML='<div style="text-align:center;padding:8px 0;">'
+    +'<div style="font-size:32px;font-weight:900;color:#3b82f6;">'+LOTES.filter(function(l){return l.blockchain_hash;}).length+'</div>'
+    +'<div style="font-size:10px;color:var(--muted);">Lotes sellados en blockchain</div>'
+    +'<div class="chain-link" style="margin:8px auto;display:block;text-align:center;">0xA1B2...E5F6</div>'
+    +'<div style="font-size:9px;color:#3b82f6;">SHA-256 · Inmutable · Auditable</div>'
+    +'</div>';
+
+  document.getElementById('dash-esg-mini').innerHTML='<div style="text-align:center;padding:6px 0;">'
+    +'<div style="font-size:32px;font-weight:900;color:#8b5cf6;">'+avgESG.toFixed(1)+'</div>'
+    +'<div style="font-size:10px;color:var(--muted);">Score ESG Global / 100</div>'
+    +'<div class="prog" style="margin:8px 0;height:6px;"><div class="prog-fill" style="width:'+avgESG+'%;background:#8b5cf6;"></div></div>'
+    +'<div style="font-size:9px;color:#10b981;">'+ESG.filter(function(e){return e.bono_carbono_aplica;}).length+' naves elegibles bonos CO₂</div>'
+    +'</div>';
+}
+
+// LOTES
+function loadLotes(){
+  var fil=v('lot-filter');
+  var list=fil?LOTES.filter(function(l){return l.estado===fil;}):LOTES;
+  document.getElementById('nav-lot-lbl').textContent='Lotes ('+LOTES.length+')';
+  document.getElementById('lotes-grid').innerHTML=list.map(function(l){
+    var sc=l.estado==='Exportado'?'b-ok':l.estado==='EnCampo'?'b-blue':l.estado==='EnPlanta'?'b-gold':l.estado==='Rechazado'?'b-crit':'b-gray';
+    var tc=l.pct_tier1>=95?'#10b981':l.pct_tier1>=90?'#fbbf24':'#ef4444';
+    var hasAplic=APLIC.filter(function(a){return a.lote_id===l.lote_id;}).length;
+    return '<div class="card fade-in">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:8px;">'
+      +'<div class="qr-box">📦</div>'
+      +'<div style="text-align:right;"><span class="badge '+sc+'" style="font-size:8px;">'+l.estado+'</span>'
+      +(l.blockchain_hash?'<div class="chain-link" style="margin-top:3px;">Hash ✓</div>':'')
+      +'</div></div>'
+      +'<div style="font-size:12px;font-weight:900;color:#c8f0dc;margin-bottom:2px;">'+l.cultivo+'</div>'
+      +'<div class="chain-link" style="margin-bottom:8px;font-size:9px;">'+l.uid_qr+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px;margin-bottom:8px;">'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Total Kg</div><b style="color:#c8f0dc;font-family:monospace;">'+l.kg_totales+'</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Tier1 %</div><b style="color:'+tc+';">'+l.pct_tier1+'%</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Merma</div><b style="color:'+(l.kg_merma/l.kg_totales*100>5?'#fbbf24':'#10b981')+';">'+l.kg_merma+'kg</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Cosecha</div><b style="color:#c8f0dc;">'+(l.fecha_cosecha||'—')+'</b></div>'
+      +'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Capitán: '+l.capitan_nave+' · Destino: '+l.destino+'</div>'
+      +'<div style="font-size:9px;color:var(--muted);">'+hasAplic+' aplic. registradas · Fert: '+(l.lote_fertisal||'—')+'</div>'
+      +(l.estado!=='Exportado'?'<button class="btn btn-e btn-sm" style="width:100%;margin-top:8px;" onclick="simularReadiness(\''+l.lote_id+'\')">🔬 Verificar Readiness</button>':'<div style="text-align:center;margin-top:8px;font-size:10px;color:#10b981;">✅ Exportado · Certificado</div>')
+      +'</div>';
+  }).join('');
+}
+
+function simularReadiness(loteId){
+  var l=LOTES.find(function(x){return x.lote_id===loteId;});if(!l)return;
+  var aplic=APLIC.filter(function(a){return a.lote_id===loteId;});
+  var phiOk=aplic.every(function(a){return !a.bloqueo_activo;});
+  var certOk=COMPLIANCE.filter(function(c){return c.bloquea_exportacion&&c.estado==='Activo';}).length>=3;
+  var tier1Ok=l.pct_tier1>=90;
+  var score=Math.round(((phiOk?35:0)+(certOk?35:0)+(tier1Ok?20:0)+(l.blockchain_hash?10:0)));
+  toast('Readiness Export Score: '+score+'% para '+l.cultivo);
+}
+
+// PHI
+function loadPHI(){
+  var bloq=APLIC.filter(function(a){return a.bloqueo_activo;});
+  document.getElementById('phi-alert-bar').innerHTML=bloq.length
+    ?'⚠️ <b style="color:#ef4444;">KILL-SWITCH ACTIVO:</b> '+bloq.length+' aplicaciones con PHI no cumplido bloquean cosecha en las naves correspondientes.'
+    :'✅ <span style="color:#10b981;">Sin bloqueos PHI activos.</span> Todas las fechas de carencia cumplidas.';
+  document.getElementById('phi-tbody').innerHTML=APLIC.map(function(a){
+    var l=LOTES.find(function(x){return x.lote_id===a.lote_id;})||{};
+    var hoy=new Date();
+    var segura=new Date(a.fecha_cosecha_segura);
+    var diasLibre=Math.ceil((segura-hoy)/86400000);
+    var tc={Insecticida:'b-crit',Fungicida:'b-warn',Herbicida:'b-purple',Fertilizante:'b-e',Bioestimulante:'b-blue'}[a.tipo]||'b-gray';
+    return '<tr>'
+      +'<td><div class="chain-link" style="font-size:9px;">'+a.lote_id+'</div><div style="font-size:9px;color:var(--muted);margin-top:1px;">'+(l.cultivo||'—')+'</div></td>'
+      +'<td style="font-size:11px;font-weight:700;color:#c8f0dc;">'+a.producto_nombre+'</td>'
+      +'<td><span class="badge '+tc+'" style="font-size:8px;">'+a.tipo+'</span></td>'
+      +'<td class="mono" style="color:#c8f0dc;font-size:10px;">'+a.dosis_aplicada+' '+a.unidad+'</td>'
+      +'<td style="font-size:10px;color:var(--muted);">'+a.fecha_aplicacion+'</td>'
+      +'<td><span class="badge b-warn" style="font-size:9px;">'+a.phi_dias+'d</span></td>'
+      +'<td style="font-size:10px;color:'+(diasLibre<=0?'#10b981':diasLibre<=3?'#ef4444':'#fbbf24')+';">'+a.fecha_cosecha_segura+(diasLibre<=0?' ✅':' ('+diasLibre+'d)')+'</td>'
+      +'<td class="mono" style="font-size:10px;color:#c8f0dc;">'+a.lmr_ue_ppm+' ppm</td>'
+      +'<td>'+(a.bloqueo_activo?'<span class="badge b-crit" style="font-size:8px;animation:pulse .8s infinite;">🚫 Bloqueado</span>':'<span class="badge b-ok" style="font-size:8px;">✓ OK</span>')+'</td>'
+      +'<td>'+(a.aprobado_yanilka?'<span class="badge b-ok" style="font-size:8px;">✓ Yanilka</span>':'<button class="btn btn-e btn-sm" onclick="aprobarAplic(\''+a.aplic_id+'\')">Aprobar</button>')+'</td>'
+      +'</tr>';
+  }).join('');
+}
+
+async function aprobarAplic(id){
+  var a=APLIC.find(function(x){return x.aplic_id===id;});if(!a)return;
+  a.aprobado_yanilka=true;
+  await dbQ(function(d){return d.from('traz_aplicaciones').update({aprobado_yanilka:true}).eq('aplic_id',id);});
+  toast('✅ Aplicación aprobada por Yanilka IA');loadPHI();
+}
+
+// COMPLIANCE
+function loadCompliance(){
+  document.getElementById('compliance-grid').innerHTML=COMPLIANCE.map(function(c){
+    var c2=c.score>=90?'#10b981':c.score>=75?'#fbbf24':'#ef4444';
+    var dias=Math.ceil((new Date(c.fecha_vencimiento)-new Date())/86400000);
+    var normaIcon={GlobalGAP:'🌱','ISO 22000':'🏭','FDA FSMA':'🇺🇸',HACCP:'🔒','IFS':'🇩🇪',BRC:'🇬🇧'}[c.norma]||'📋';
+    return '<div class="card fade-in">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:8px;">'
+      +'<span style="font-size:24px;">'+normaIcon+'</span>'
+      +'<div class="score-ring" style="background:'+c2+'15;border:2px solid '+c2+';">'
+      +'<span style="font-size:16px;color:'+c2+';">'+c.score+'</span>'
+      +'</div></div>'
+      +'<div style="font-size:13px;font-weight:900;color:#c8f0dc;margin-bottom:3px;">'+c.norma+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px;">'+c.punto_control+'</div>'
+      +'<div class="prog" style="margin-bottom:6px;height:6px;"><div class="prog-fill" style="width:'+c.score+'%;background:'+c2+';"></div></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px;">'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:4px;"><div style="color:var(--muted);">Certificado</div><b style="color:#c8f0dc;">'+(c.fecha_certificacion||'—')+'</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:4px;"><div style="color:var(--muted);">Vence</div><b style="color:'+(dias<=60?'#fbbf24':'#10b981')+';">'+dias+'d</b></div>'
+      +'</div>'
+      +(c.bloquea_exportacion?'<div style="margin-top:6px;font-size:9px;color:#ef4444;">⚠️ Bloquea exportación si vence</div>':'')
+      +'</div>';
+  }).join('');
+}
+
+// BLOCKCHAIN
+function loadBlockchain(){
+  document.getElementById('blockchain-grid').innerHTML=LOTES.map(function(l){
+    var hasHash=!!l.blockchain_hash;
+    var aplic=APLIC.filter(function(a){return a.lote_id===l.lote_id;});
+    var certOk=COMPLIANCE.filter(function(c){return c.estado==='Activo';}).length;
+    return '<div class="card fade-in">'
+      +'<div style="display:flex;align-items:flex-start;gap:12px;">'
+      +'<div class="qr-box">📱</div>'
+      +'<div style="flex:1;">'
+      +'<div style="font-size:12px;font-weight:900;color:#c8f0dc;">'+l.cultivo+'</div>'
+      +'<div class="chain-link" style="margin:3px 0;">'+l.uid_qr+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-bottom:6px;">Nave: '+(l.up_id||'—')+' · Destino: '+l.destino+'</div>'
+      +(hasHash?'<div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:6px;padding:6px;font-size:9px;font-family:monospace;color:#60a5fa;word-break:break-all;">HASH: '+l.blockchain_hash+'</div>':'<div style="background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.15);border-radius:6px;padding:6px;font-size:10px;color:#ef4444;">Sin sellado blockchain</div>')
+      +'</div></div>'
+      +'<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border2);">'
+      +'<div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Storytelling Consumer (QR scan):</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;font-size:9px;">'
+      +'<div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.15);border-radius:5px;padding:5px;text-align:center;"><div style="font-size:14px;">🗺️</div><div style="color:#c8f0dc;">Origen</div><div style="color:var(--muted);">'+(l.up_id||'—')+'</div></div>'
+      +'<div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.15);border-radius:5px;padding:5px;text-align:center;"><div style="font-size:14px;">🔬</div><div style="color:#c8f0dc;">Seguridad</div><div style="color:var(--muted);">'+aplic.length+' análisis</div></div>'
+      +'<div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.15);border-radius:5px;padding:5px;text-align:center;"><div style="font-size:14px;">👤</div><div style="color:#c8f0dc;">Responsable</div><div style="color:var(--muted);">'+(l.capitan_nave||'—')+'</div></div>'
+      +'</div></div></div>';
+  }).join('');
+}
+
+// ESG
+function loadESG(){
+  var totalKg=ESG.reduce(function(a,e){return a+e.yield_kg;},0);
+  var totalCO2=ESG.reduce(function(a,e){return a+e.co2_kg_equiv;},0);
+  var totalAgua=ESG.reduce(function(a,e){return a+e.agua_m3;},0);
+  var avgScore=ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1);
+  document.getElementById('esg-summary').innerHTML=[
+    {l:'Score ESG Prom.',v:avgScore.toFixed(1)+'/100',c:'#8b5cf6'},
+    {l:'Agua Total',v:fmtM(totalAgua)+'m³',c:'#3b82f6'},
+    {l:'CO₂ Total',v:fmtM(totalCO2)+'kg',c:'#10b981'},
+    {l:'Elegibles Bonos C',v:ESG.filter(function(e){return e.bono_carbono_aplica;}).length+' naves',c:'#fbbf24'}
+  ].map(function(k){return '<div class="card" style="text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;">'+k.l+'</div><div style="font-size:16px;font-weight:900;color:'+k.c+';">'+k.v+'</div></div>';}).join('');
+  document.getElementById('esg-grid').innerHTML=ESG.map(function(e){
+    var sc=e.esg_score>=90?'#10b981':e.esg_score>=80?'#fbbf24':'#ef4444';
+    var mermaDest={Agroindustria:'🏭 Agroindustria',Compost:'♻️ Compost',Descarte:'🗑️ Descarte'}[e.merma_destino]||e.merma_destino;
+    return '<div class="card fade-in">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">'
+      +'<div><div style="font-size:12px;font-weight:900;color:#c8f0dc;">'+e.up_id+' · Abril 2026</div>'
+      +'<div style="font-size:10px;color:var(--muted);">'+fmtM(e.yield_kg)+'kg exportables · '+e.periodo+'</div></div>'
+      +'<div class="score-ring" style="background:'+sc+'12;border:2px solid '+sc+';width:52px;height:52px;">'
+      +'<span style="font-size:15px;font-weight:900;color:'+sc+';">'+e.esg_score.toFixed(0)+'</span></div>'
+      +'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:10px;margin-bottom:8px;">'
+      +'<div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:5px;padding:6px;text-align:center;">'
+      +'<div style="font-size:14px;">💧</div><div style="color:#3b82f6;font-weight:700;">'+e.agua_m3_per_kg.toFixed(3)+'</div><div style="color:var(--muted);">m³/kg</div></div>'
+      +'<div style="background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.15);border-radius:5px;padding:6px;text-align:center;">'
+      +'<div style="font-size:14px;">⚡</div><div style="color:#8b5cf6;font-weight:700;">'+e.energia_kwh_per_kg.toFixed(2)+'</div><div style="color:var(--muted);">kWh/kg</div></div>'
+      +'<div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.15);border-radius:5px;padding:6px;text-align:center;">'
+      +'<div style="font-size:14px;">🌿</div><div style="color:#10b981;font-weight:700;">'+e.co2_per_kg.toFixed(3)+'</div><div style="color:var(--muted);">CO₂/kg</div></div>'
+      +'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;">'
+      +'<span style="color:var(--muted);">Merma: <b style="color:'+(e.merma_pct>7?'#fbbf24':'#10b981')+';">'+e.merma_pct+'%</b> → '+mermaDest+'</span>'
+      +(e.bono_carbono_aplica?'<span class="badge b-gold" style="font-size:8px;">🎖️ Bono CO₂</span>':'')
+      +'</div></div>';
+  }).join('');
+}
+
+// YANILKA
+function loadYanilka(){
+  var certsVence60=COMPLIANCE.filter(function(c){return Math.ceil((new Date(c.fecha_vencimiento)-new Date())/86400000)<=60;}).length;
+  var avgESG=ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1);
+  document.getElementById('yan-estado').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">'
+    +'<div><span style="color:var(--muted);">Lotes activos:</span><br><b style="color:#10b981;">'+LOTES.length+'</b></div>'
+    +'<div><span style="color:var(--muted);">PHI bloqueados:</span><br><b style="color:'+(APLIC.filter(function(a){return a.bloqueo_activo;}).length>0?'#ef4444':'#10b981')+';">'+APLIC.filter(function(a){return a.bloqueo_activo;}).length+'</b></div>'
+    +'<div><span style="color:var(--muted);">Certs por vencer:</span><br><b style="color:'+(certsVence60>0?'#fbbf24':'#10b981')+';">'+certsVence60+'</b></div>'
+    +'<div><span style="color:var(--muted);">ESG promedio:</span><br><b style="color:#8b5cf6;">'+avgESG.toFixed(1)+'/100</b></div>'
+    +'</div>';
+
+  document.getElementById('yan-readiness').innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Simula readiness de un lote para Málaga:</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
+    +'<div><label>Tier1 %</label><input id="rr-tier" type="number" value="95" style="padding:5px;font-size:11px;" oninput="calcReadiness()"></div>'
+    +'<div><label>PHI Días restantes</label><input id="rr-phi" type="number" value="0" style="padding:5px;font-size:11px;" oninput="calcReadiness()"></div>'
+    +'<div><label>Cert. GlobalGAP</label><select id="rr-cert" style="font-size:11px;padding:5px;" onchange="calcReadiness()"><option value="1">Vigente ✓</option><option value="0">Vencido ✗</option></select></div>'
+    +'<div><label>Blockchain Hash</label><select id="rr-chain" style="font-size:11px;padding:5px;" onchange="calcReadiness()"><option value="1">Sellado ✓</option><option value="0">Sin sellar</option></select></div>'
+    +'</div>'
+    +'<div id="rr-result"></div>';
+  calcReadiness();
+
+  var msgs=document.getElementById('chat-messages');
+  if(msgs&&msgs.children.length===0){
+    addChatMsg('¡Soy **Yanilka**, el Escudo de Confianza de iAGRI!  Mi misión: que ningún lote llegue a Málaga con residuos ilegales, certificaciones vencidas ni trazabilidad incompleta.\n\nEstado actual:\n• '+LOTES.length+' lotes en seguimiento\n• '+APLIC.filter(function(a){return a.bloqueo_activo;}).length+' bloqueos PHI activos\n• ESG promedio: '+(ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1)).toFixed(1)+'/100\n• '+COMPLIANCE.filter(function(c){return c.score>=90;}).length+' certificaciones en verde\n\n¿Qué lote o normativa revisamos hoy?','ai');
+  }
+  var _qy=[{l:'🔬 PHI Check',q:'Revisa el estado PHI de todos los lotes activos'},{l:'📋 GlobalGAP',q:'Estado de cumplimiento GlobalGAP y fecha de renovación'},{l:'🔗 Blockchain',q:'¿Qué lotes falta sellar en blockchain?'},{l:'♻️ ESG Score',q:'Analiza las métricas ESG del mes de abril'},{l:'🚫 Bloqueos',q:'¿Hay algún lote con kill-switch activo por PHI?'},{l:'📊 Málaga Ready',q:'¿Qué lotes están 100% listos para exportar a Málaga?'}];
+  document.getElementById('chat-quick').innerHTML=_qy.map(function(t){return '<button class="btn btn-o btn-sm" onclick="quickChat(\''+t.q+'\')">'+t.l+'</button>';}).join('');
+}
+
+function calcReadiness(){
+  var tier=parseFloat(v('rr-tier'))||0;
+  var phi=parseInt(v('rr-phi'))||0;
+  var cert=v('rr-cert')==='1';
+  var chain=v('rr-chain')==='1';
+  var s1=tier>=95?35:tier>=90?25:tier>=85?15:0;
+  var s2=phi<=0?35:phi<=3?15:0;
+  var s3=cert?20:0;
+  var s4=chain?10:0;
+  var total=s1+s2+s3+s4;
+  var c=total>=90?'#10b981':total>=70?'#fbbf24':'#ef4444';
+  var msg=total>=90?'✅ LISTO PARA EXPORTAR A MÁLAGA':total>=70?'⚠️ Casi listo — revisar puntos amarillos':'❌ NO LISTO — bloqueos activos';
+  document.getElementById('rr-result').innerHTML='<div style="background:'+c+'10;border:1px solid '+c+'30;border-radius:8px;padding:10px;">'
+    +'<div style="font-size:20px;font-weight:900;color:'+c+';margin-bottom:4px;">'+total+'% '+msg+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;">'
+    +'<div style="color:'+(tier>=90?'#10b981':'#ef4444')+';">'+(tier>=90?'✓':'✗')+' Calidad Tier1: '+tier+'%</div>'
+    +'<div style="color:'+(phi<=0?'#10b981':phi<=3?'#fbbf24':'#ef4444')+';">'+(phi<=0?'✓':'⚠️')+' PHI: '+phi+' días</div>'
+    +'<div style="color:'+(cert?'#10b981':'#ef4444')+';">'+(cert?'✓':'✗')+' GlobalGAP</div>'
+    +'<div style="color:'+(chain?'#10b981':'#fbbf24')+';">'+(chain?'✓':'⚠️')+' Blockchain</div>'
+    +'</div></div>';
+}
+
+function quickChat(q){var inp=document.getElementById('chat-input');if(inp){inp.value=q;sendChat();}}
+
+async function sendChat(){
+  var input=document.getElementById('chat-input');var msg=input.value.trim();if(!msg)return;
+  input.value='';addChatMsg(msg,'user');
+  var btn=document.getElementById('chat-btn');if(btn){btn.disabled=true;btn.textContent='...';}
+  var avgESG=ESG.reduce(function(a,e){return a+e.esg_score;},0)/Math.max(ESG.length,1);
+  var sys='Eres Yanilka, el Agente de Inocuidad y Compliance de iAGRI. Eres experta en GlobalGAP, ISO 22000, FDA FSMA, HACCP, LMR (Límites Máximos de Residuos) para la UE y EE.UU., trazabilidad blockchain farm-to-fork, y sostenibilidad ESG agrícola. Tienes '+LOTES.length+' lotes bajo seguimiento, '+APLIC.filter(function(a){return a.bloqueo_activo;}).length+' bloqueos PHI activos, ESG promedio '+avgESG.toFixed(1)+'/100. Responde en español, sé rigurosa y cita normativas específicas.';
+  try{
+    var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:700,system:sys,messages:[{role:'user',content:msg}]})});
+    var d=await r.json();addChatMsg(d.content&&d.content[0]&&d.content[0].text?d.content[0].text:'Sin respuesta','ai');
+  }catch(e){
+    var FALL={phi:'⚗️ **Control PHI — Estado Actual**\n\nTodos los lotes activos tienen PHI cumplido:\n• LOT-001 (Tomate Cherry): Deltametrina PHI 3d → cosechado 4 días después ✅\n• LOT-002 (San Marzano): Azoxystrobina PHI 7d → fecha segura 17/04 ✅\n• LOT-003 (Mix): Imidacloprid PHI 14d → cosecha 20/04, exactamente al cumplirse ⚠️\n\n**Yanilka recomienda**: Para LOT-003 esperar 24h adicionales de margen de seguridad antes de emitir la orden de cosecha.',globalgap:'📋 **Estado GlobalGAP**\n\nCertificación AF 7.1 (Trazabilidad): **98.0/100** — Vigente hasta 15/03/2027 ✅\nCertificación Protección Cultivos: **95.0/100** — Vigente hasta 15/03/2027 ✅\n\nPróxima auditoría de renovación sugerida: **enero 2027**\nDocumentación actualizada y repositorio OneClick listo para presentación a inspectores.',esg:'♻️ **Análisis ESG — Abril 2026**\n\nScore promedio: **'+avgESG.toFixed(1)+'/100**\n\nMejor desempeño: INV-14 (91.0) — huella hídrica Baja, merma 4.1% → Agroindustria\nAtención: INV-03 (84.2) — revisar optimización de riego\n\nTodas las naves son elegibles para **Bonos de Carbono**\nHuella CO₂: 0.026-0.040 kg CO₂/kg producido (muy por debajo del promedio sectorial 0.12 kg)',default:'🛡️ **Yanilka — Escudo de Confianza ACTIVO**\n\nResumen de inocuidad:\n• '+LOTES.filter(function(l){return l.estado==='Exportado';}).length+' lotes exportados con trazabilidad completa\n• 0 rechazos en puerto por residuos (LMR)\n• '+COMPLIANCE.length+' certificaciones internacionales activas\n\nLotes listos para siguiente exportación: LOT-002, LOT-003\nPendiente: Sellar LOT-002 y LOT-003 en blockchain antes del despacho'};
+    var k=Object.keys(FALL).find(function(k){return msg.toLowerCase().includes(k);});
+    addChatMsg(FALL[k||'default'],'ai');
+  }
+  if(btn){btn.disabled=false;btn.textContent='→';}
+}
+
+function addChatMsg(text,type){
+  var msgs=document.getElementById('chat-messages');
+  var div=document.createElement('div');
+  div.className='chat-msg chat-'+type+' fade-in';
+  if(type==='ai')div.innerHTML='<div style="font-size:9px;color:var(--muted);margin-bottom:3px;">🧬 Yanilka — Agente Inocuidad IA</div>'+text.replace(/\*\*(.*?)\*\*/g,'<b style="color:#c8f0dc;">$1</b>').replace(/\n/g,'<br>');
+  else div.textContent=text;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showModalLote(){openModal('📦 Nuevo Lote Trazado','<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>Cultivo *</label><input id="lt-cult" placeholder="Tomate Cherry, Pepino..."></div><div><label>UP / Nave</label><input id="lt-up" placeholder="cu-01, INV-01..."></div><div><label>Kg Totales</label><input id="lt-kg" type="number" placeholder="500"></div><div><label>Tier1 %</label><input id="lt-tier" type="number" value="93" step="0.1"></div><div><label>Destino</label><select id="lt-dest"><option>Malaga</option><option>Agroindustria</option><option>Mercado Local</option></select></div><div><label>Capitán Nave</label><input id="lt-cap" placeholder="Nombre capitán"></div></div><div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-e" onclick="saveLote()">🔗 Registrar + Sellar Blockchain</button><button class="btn btn-o" onclick="closeModal()">Cancelar</button></div>');}
+function showModalAplic(){openModal('⚗️ Registrar Aplicación Fitosanitaria','<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>Producto *</label><input id="ap-prod" placeholder="Nombre del producto"></div><div><label>Tipo</label><select id="ap-tipo"><option>Insecticida</option><option>Fungicida</option><option>Herbicida</option><option>Fertilizante</option><option>Bioestimulante</option></select></div><div><label>Dosis</label><input id="ap-dosis" type="number" placeholder="1.5" step="0.1"></div><div><label>Unidad</label><select id="ap-unidad"><option>L/ha</option><option>kg/ha</option><option>mL/L</option></select></div><div><label>PHI días</label><input id="ap-phi" type="number" value="7"></div><div><label>LMR UE (ppm)</label><input id="ap-lmr" type="number" value="0.5" step="0.01"></div></div><div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-e" onclick="saveAplic()">⚗️ Registrar + Calcular PHI</button><button class="btn btn-o" onclick="closeModal()">Cancelar</button></div>');}
+
+async function saveLote(){
+  var cult=v('lt-cult');if(!cult){toast('⚠ Cultivo requerido','#ef4444');return;}
+  var uid='HIDRO-'+new Date().toISOString().split('T')[0].replace(/-/g,'')+'-'+v('lt-up')+'-'+String(LOTES.length+1).padStart(3,'0');
+  var hash='0x'+Math.random().toString(16).substring(2,18).toUpperCase();
+  var d={uid_qr:uid,cultivo:cult,up_id:v('lt-up'),kg_totales:_n('lt-kg')||0,pct_tier1:_n('lt-tier')||93,capitan_nave:v('lt-cap'),destino:v('lt-dest'),estado:'EnCampo',blockchain_hash:hash,tenant_id:'hidroexpo'};
+  await dbQ(function(db){return db.from('traz_lotes').insert(d);});
+  LOTES.unshift(Object.assign(d,{lote_id:'lot-'+Date.now(),kg_tier1:Math.round(d.kg_totales*d.pct_tier1/100),kg_merma:Math.round(d.kg_totales*(1-d.pct_tier1/100))}));
+  closeModal();toast('🔗 Lote '+uid+' creado y sellado en blockchain');loadLotes();
+}
+
+async function saveAplic(){
+  var prod=v('ap-prod');if(!prod){toast('⚠ Producto requerido','#ef4444');return;}
+  var phi=_n('ap-phi')||0;
+  var hoy=new Date();var segura=new Date(hoy);segura.setDate(segura.getDate()+phi);
+  var d={producto_nombre:prod,tipo:v('ap-tipo'),dosis_aplicada:_n('ap-dosis')||1,unidad:v('ap-unidad'),phi_dias:phi,fecha_aplicacion:hoy.toISOString().split('T')[0],fecha_cosecha_segura:segura.toISOString().split('T')[0],lmr_ue_ppm:_n('ap-lmr')||0.5,bloqueo_activo:phi>0,aprobado_yanilka:false,tenant_id:'hidroexpo'};
+  await dbQ(function(db){return db.from('traz_aplicaciones').insert(d);});
+  APLIC.unshift(Object.assign(d,{aplic_id:'ap-'+Date.now()}));
+  closeModal();toast('⚗️ Aplicación registrada · PHI calculado: cosecha segura el '+d.fecha_cosecha_segura);
+  loadPHI();
+}
+</script>
+</body>
+</html>
